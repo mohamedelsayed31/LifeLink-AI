@@ -1,230 +1,308 @@
 # LifeLink AI
 
-**Adaptive multimodal assistive communication for patients and caregivers.**
+**Adaptive, camera-based assistive communication for patients and caregivers.**
 
-![LifeLink AI — project showcase concept](assets/lifelink/cover.png)
+![LifeLink AI — portfolio showcase, conceptual illustration](assets/lifelink/cover.png)
 
-An accessibility-focused research prototype that helps patients communicate care needs through alternative input methods and gives nursing staff a dedicated interface for responding to requests.
+LifeLink is a university research prototype for **Augmentative and Alternative Communication (AAC)**. It brings hand, arm, object and eye-gaze interaction, individualized movement profiles, facial analysis and a responsive nurse station into one local communication system.
 
 **MSA University · CS484 Human–Computer Interaction · Academic research prototype**
 
-[Explore the interface](#interface-showcase) · [Architecture](#system-architecture) · [Run locally](#getting-started) · [Research paper](LifeLink_AI_Revised_Paper.pdf)
-
----
+[Multimodal interaction](#multimodal-interaction) · [Interface showcase](#interface-showcase) · [Architecture](#system-architecture) · [Run locally](#getting-started) · [Evaluation](#research-and-evaluation)
 
 ## The problem
 
-Conventional assistive interfaces can be difficult to use when a patient has limited or changing motor control. A control method that works reliably for one person may require too much movement from another person.
+A single, fixed input method can make communication inaccessible when a patient's available movement is limited or varies over time. LifeLink provides alternative ways to navigate care requests and reduces the movement required to reach a desired option. The research direction is to learn individual capabilities and select reliable modalities automatically, rather than relying exclusively on a fixed control method.
 
-LifeLink combines camera-based interaction, individualized gesture calibration and a shared patient–nurse communication workflow. Our research direction is to move beyond manually configured control toward **patient-specific, reliability-aware selection of usable input channels** using a single RGB camera.
+## Multimodal interaction
+
+### Single-camera vision pipeline
+
+The patient-mode camera runtime uses **MediaPipe Holistic with refined facial landmarks** and **YOLO + ByteTrack** to process the same RGB camera frames. The gesture engine produces navigation commands while the face analyzer provides eye and expression features to the patient interface.
+
+| Input | Implemented interaction |
+| --- | --- |
+| Hand and finger | Static signs and directional trajectories for navigation and confirmation |
+| Arm | Palm, wrist and elbow trajectories, including individual movement templates |
+| Handheld object | YOLO object detection, persistent ByteTrack identity and motion recognition |
+| Eye gaze | Calibrated gaze cursor and dwell-based card selection |
+| Air cursor | Point-and-hold interaction and continuous two-finger scrolling for welcome and caregiver screens |
+| Manual input | Mouse and keyboard fallback |
+
+Directional gesture recognition combines personalized templates, displacement/direction checks, the **$1 recognizer and Dynamic Time Warping (DTW)**. The runtime can resolve competing observations from configured movement channels and reject uncertain matches.
+
+### Eye tracking — integrated into the patient portal
+
+Eye tracking is a real module of the latest application, not only a separate laboratory script.
+
+- **Nine-point screen calibration:** the patient follows on-screen targets. The browser collects valid eye and facial feature vectors, uses robust medians and fits a ridge-regularized mapping to screen coordinates.
+- **Gaze estimation:** pupil offsets, eyelid openness and head-direction features are derived from the existing MediaPipe stream.
+- **Cursor stabilization:** exponential smoothing reduces sudden jumps; closed eyes and absent faces are excluded from usable gaze samples.
+- **Dwell selection:** approximately 900 ms on a card changes the highlighted selection, with tolerance for short tracking fluctuations. Gesture input takes priority for three seconds after an intentional movement.
+- **Adaptive interface:** the two most-viewed care categories can be highlighted based on accumulated gaze time.
+- **Live heatmap:** an optional translucent gaze-density overlay helps illustrate attention distribution.
+- **Research export:** the user can download timestamped CSV data containing expression label, heuristic confidence, gaze coordinates and blink events. An offline Python tool renders heatmaps over interface screenshots.
+
+**Important:** the currently implemented gaze interaction selects/highlights cards. A separate confirmation gesture or manual action is required to enter a selection or submit a request. Gaze alone does not send a request.
+
+Start it from **Patient portal → Eye tracking → Start eye tracking**, follow the nine targets, and then look at a card before confirming. The same menu offers **Show / hide heatmap**, **Save results** and **Stop eye tracking**.
+
+Implementation: [FacePanel.tsx](LifeLink_WebApp/web/src/FacePanel.tsx), [gazeMap.ts](LifeLink_WebApp/web/src/face/gazeMap.ts), [faceStream.ts](LifeLink_WebApp/web/src/face/faceStream.ts), [gaze_heatmap.py](LifeLink_WebApp/vision/gaze_heatmap.py).
+
+### Facial-expression monitoring and adaptive assistance
+
+The shared vision runtime derives normalized facial geometry from MediaPipe landmarks. A personal neutral baseline, learned from 30 suitable frames, is used with temporal voting to estimate neutral, happy, sad, surprised and possible distress expressions.
+
+The system also records eye openness and blink events. A sustained distress-like expression (approximately three seconds) can bring the **Call nurse** option into focus and offer help through text and speech. The patient decides whether to accept or dismiss the offer; it does not automatically send a care request.
+
+These are rule-based facial-pattern estimates, not validated emotion recognition, clinical pain assessment or medical diagnosis.
+
+Implementation: [face_analysis.py](LifeLink_WebApp/vision/face_analysis.py), [FacePanel.tsx](LifeLink_WebApp/web/src/FacePanel.tsx), [App.tsx](LifeLink_WebApp/web/src/App.tsx).
+
+### Face identification and enrollment
+
+The **Identify by face** action on the welcome screen uses a local OpenCV Haar cascade and LBPH recognizer. The camera supervisor temporarily lends the device to the identity scanner, checks for a stable match (10 frames, default distance threshold 55) and restores the prior camera mode. The recognized user is mapped to a LifeLink profile; unknown faces fall back to manual selection.
+
+The nurse's Patient Management screen also supports optional face-photo enrollment, linking the captured images to a new profile and retraining the local recognizer. The target is 30 crops, with a minimum of 20 accepted for the enrollment flow.
+
+Face recognition is a convenient demo profile selector, **not authentication or identity verification**. Local image crops and trained biometric models must not be published.
+
+Implementation: [face_id](LifeLink_WebApp/face_id), [face_api.py](LifeLink_WebApp/backend/face_api.py), [FACE_ID_INTEGRATION.md](LifeLink_WebApp/FACE_ID_INTEGRATION.md).
+
+### Personalized controls
+
+The Patient Management studio presents a 3D capability model, selectable movement channels, physical-direction-to-action mapping and an individual calibration wizard. It collects **five samples per enabled channel/direction pair**, validates the calibration and stores an active profile revision. Optional static and complex gestures provide shortcuts to confirmation, back, emergency review and call-nurse review.
+
+At present the patient/caregiver configures the candidate channels and mapping; fully automated discovery of a patient's usable movements remains a research extension.
 
 ## Interface showcase
 
 <table>
   <tr>
-    <td width="50%"><strong>Patient communication</strong><br><img src="assets/lifelink/patient-portal.png" alt="Accessible patient portal with large request cards" width="100%"></td>
-    <td width="50%"><strong>Nurse station</strong><br><img src="assets/lifelink/nurse-dashboard.png" alt="Nurse station showing ward map and care requests" width="100%"></td>
+    <td width="50%"><strong>Face-enabled welcome screen</strong><br><img src="assets/lifelink/welcome-face-id.png" alt="Latest welcome interface with Identify by face" width="100%"></td>
+    <td width="50%"><strong>Patient communication</strong><br><img src="assets/lifelink/patient-portal.png" alt="Latest patient portal including Eye tracking" width="100%"></td>
+  </tr>
+  <tr>
+    <td><strong>Eye tracking controls</strong><br><img src="assets/lifelink/eye-tracking-options.png" alt="Start gaze tracking, show heatmap and save results" width="100%"></td>
+    <td><strong>Nine-point gaze calibration (simulated UI preview)</strong><br><img src="assets/lifelink/eye-calibration-ui.png" alt="On-screen gaze calibration target using simulated numerical input" width="100%"></td>
+  </tr>
+  <tr>
+    <td><strong>Face enrollment in Patient Management</strong><br><img src="assets/lifelink/face-enrollment.png" alt="New patient profile with optional face enrollment" width="100%"></td>
+    <td><strong>Arabic interface (earlier demo)</strong><br><img src="assets/lifelink/arabic-portal.png" alt="Arabic patient communication interface" width="100%"></td>
   </tr>
   <tr>
     <td><strong>3D capability assessment</strong><br><img src="assets/lifelink/capability-assessment.png" alt="Interactive capability assessment with body model" width="100%"></td>
-    <td><strong>Personalized gesture calibration</strong><br><img src="assets/lifelink/calibration.png" alt="Calibration wizard with sample recording controls" width="100%"></td>
+    <td><strong>Individual gesture calibration</strong><br><img src="assets/lifelink/calibration.png" alt="Personalized movement recording wizard" width="100%"></td>
   </tr>
   <tr>
-    <td><strong>Arabic interface</strong><br><img src="assets/lifelink/arabic-portal.png" alt="Arabic patient communication interface" width="100%"></td>
-    <td><strong>Request status feedback</strong><br><img src="assets/lifelink/request-resolved.png" alt="Patient feedback confirming a resolved request" width="100%"></td>
+    <td><strong>Nurse station</strong><br><img src="assets/lifelink/nurse-dashboard.png" alt="Ward map and care-request dashboard" width="100%"></td>
+    <td><strong>Request status feedback</strong><br><img src="assets/lifelink/request-resolved.png" alt="Resolved request feedback in patient portal" width="100%"></td>
   </tr>
 </table>
 
-*The cover is a conceptual illustration. Screenshots are from an earlier working demo with fictional patient data; the camera was paused during capture. They are not screenshots of a completed eye-tracking or biometric evaluation.*
+*The cover is a conceptual illustration. Six interface captures come from the supplied final application with a fictional local database, a test-only Bluetooth stub and no physical camera. The gaze-calibration preview uses simulated numerical face features solely to demonstrate the interface. The Arabic, capability, movement-calibration and resolved-request screenshots are from an earlier working demo. None of these images is a hardware performance measurement.*
 
-## Key features
+## Patient and nurse workflow
 
-| Module | Purpose |
-| --- | --- |
-| Patient portal | Large, accessible care-request options with confirmation and status feedback. |
-| Nurse station | Ward overview, incoming requests, acknowledgement and resolution. |
-| Gesture recognition | Camera-based hand, arm and finger movements; directional navigation and confirmation. |
-| Object control | YOLO detection and ByteTrack tracking of a physical object as an alternative input. |
-| Personalized controls | Individual patient profiles, capability assessment, action mapping and gesture samples. |
-| Touchless caregiver interaction | Air cursor, dwell selection, two-finger scrolling and on-screen name entry. |
-| Eye gaze and facial analysis | Prototype modules and development tests for additional visual inputs, including gaze calibration and heatmap analysis. |
-| Face identification | Experimental local face enrollment and recognition for demo profile selection. |
-| Context-aware extensions | Bluetooth integration and a companion AR room-information workflow. |
+1. Select a demo profile manually or use local face identification.
+2. On the patient portal, navigate the care-need categories using a configured gesture, handheld object, calibrated gaze selection or manual controls.
+3. Review and explicitly confirm a request.
+4. On the nurse station, inspect the ward map and request priority, acknowledge the request and mark it resolved.
+5. The patient receives the updated status and optional bilingual speech feedback.
 
-## Demo workflow
+Additional implemented supporting modules include:
 
-1. Open LifeLink, select a demo patient profile and enter the patient portal.
-2. Navigate to a care need, review the request and confirm it.
-3. Open a nurse session, view the incoming request, acknowledge it and mark it resolved.
-4. Return to the patient portal to see the updated request status.
-5. Open **Patient Management** from the nurse station to configure and calibrate personalized controls.
+- **Care requests:** emergency, nurse assistance, pain location, breathing, comfort and water, positioning, family, feelings and other basic AAC categories.
+- **Emergency shortcuts:** a raised index gesture opens emergency review; an optional bilateral cross-arm gesture opens call-nurse review. No shortcut submits a request by itself. Urgent requests require two confirmations.
+- **Caregiver controls:** air cursor, continuous scrolling, large touchless targets, patient registration and an on-screen name keyboard.
+- **Voice feedback:** browser text-to-speech for request events and assistance prompts, in English or Arabic.
+- **Context awareness:** local Windows Bluetooth phone registration and proximity checks.
+- **AR companion workflow:** optional Android/AR room signage and read-only room-information API for demo requests.
 
-Manual controls can be used to demonstrate the communication workflow without camera tracking. Camera-based input requires its corresponding dependencies, local device access and calibration.
+The provided source has no integrated free-form LLM chat, automatic fall detection or IoT room-control module. These may be considered for future work.
 
 ## System architecture
 
-The diagram summarizes the core request and gesture pipeline. Face identification, gaze analysis and Bluetooth are additional prototype modules; it does not imply that every input channel is already evaluated together in a single autonomous runtime.
-
 ```mermaid
 flowchart LR
-    CAMERA["RGB camera"] --> VISION["Vision runtime<br/>MediaPipe + YOLO / ByteTrack"]
-    VISION --> GESTURE["Gesture recognition<br/>$1 + DTW + patient templates"]
-    GESTURE -->|TCP commands| SERVER["Request server"]
-    BRIDGE["FastAPI bridge"] -.->|manages runtime| VISION
-    PATIENT["Patient portal"] <-->|WebSocket / REST| BRIDGE
-    NURSE["Nurse station"] <-->|WebSocket / REST| BRIDGE
-    BRIDGE <-->|TCP| SERVER
-    SERVER <--> DB[("SQLite")]
+    C["Single RGB camera"] --> H["MediaPipe Holistic<br/>Hands · Pose · Face"]
+    C --> Y["YOLO + ByteTrack<br/>Object tracking"]
+    H --> G["Gesture engine<br/>$1 + DTW"]
+    Y --> G
+    H --> F["Facial features<br/>Gaze + expression"]
+    G -->|TCP commands| S["Request server"]
+    F --> R["Camera supervisor"]
+    R -->|Local face stream| B["FastAPI bridge"]
+    B <-->|WebSocket / REST| P["Patient portal<br/>Gaze mapping · dwell"]
+    B <-->|WebSocket / REST| N["Nurse station"]
+    B <-->|TCP| S
+    S <--> DB[("SQLite")]
     DB -.-> AR["Optional AR API"]
+    B -.->|Exclusive camera ownership| I["Face ID<br/>Haar + LBPH"]
 ```
+
+The face-identification scanner borrows the camera; it is not a second simultaneous camera feed. Hand/arm/object and facial analysis share the patient-mode stream. Face telemetry is sent as numerical features via the local `/ws/face` endpoint; the application's optional local camera preview is separate.
 
 ## Technology stack
 
 | Layer | Technologies |
 | --- | --- |
-| Frontend | React, TypeScript, Vite, CSS |
-| Backend | Python, FastAPI, WebSocket, TCP sockets, SQLite |
-| Computer vision | OpenCV, MediaPipe Hands / Pose / Face Mesh, YOLO, ByteTrack |
-| Recognition | $1 gesture recognizer, Dynamic Time Warping (DTW), patient-specific templates |
-| Face identification | Haar cascade and LBPH |
-| Context and extensions | Bluetooth Low Energy, AR companion API |
-| Evaluation | Python experiment scripts, CSV-based analysis, HCI evaluation documents |
+| Frontend | React, TypeScript, Vite, CSS, HTML Canvas, browser speech synthesis |
+| API and transport | Python, FastAPI, WebSocket, TCP sockets, SQLite |
+| Computer vision | OpenCV, MediaPipe Holistic / refined face landmarks, YOLO, ByteTrack |
+| Recognition | $1 recognizer, DTW, individual templates, temporal filtering |
+| Gaze | Landmark and iris features, ridge regression, exponential smoothing, dwell |
+| Face identification | Haar cascade, CLAHE preprocessing, Local Binary Pattern Histograms (LBPH) |
+| Context / evaluation | Windows Bluetooth API, AR companion API, NumPy, Matplotlib, CSV analysis and ANOVA |
 
-## Research contribution
+## Research and evaluation
 
-Our proposed contribution is a **patient-specific, reliability-aware multimodal assistive communication framework**. The intended system would assess candidate movements, learn usable movement ranges, compare channels by observed reliability and preserve the current interaction state when a channel changes.
+### Research direction
 
-| Research component | Status |
+**Patient-specific reliability-aware multimodal AAC using a single RGB camera.**
+
+The research aims to support reliable communication when a patient's available movement changes. The current prototype provides an integrated foundation and personalized gesture training, with gaze-assisted selection and priority rules. The next stage is to evaluate automatic, patient-specific capability discovery, reliability estimation and state-preserving modality switching.
+
+| Component | Current status |
 | --- | --- |
-| Camera-based hand/arm/object recognition and individual gesture calibration | Implemented prototype |
-| Patient-specific thresholds and gesture templates | Implemented prototype |
-| Gaze calibration, stabilization and facial modules | Prototype and component-level tests |
-| Fully automated capability discovery without nurse-selected channels | Proposed research extension |
-| Validated autonomous cross-modal switching with uninterrupted interaction | Proposed research extension |
+| Shared camera frames for gesture, object and face analysis | Integrated patient-mode runtime |
+| Individual gesture templates, action mapping and validity checks | Implemented |
+| Eye gaze calibration, dwell highlighting, heatmap and face features | Integrated into patient portal |
+| Gaze-driven frequently-viewed category highlighting | Implemented |
+| Face-ID enrollment / profile selection | Implemented local demo flow |
+| Fully automatic capability discovery and per-channel reliability learning | Proposed extension |
+| Validated autonomous cross-modal switching without interaction interruption | Proposed extension |
 
-### Preliminary development evidence
+### Preliminary component results
 
-The revised paper reports the following component-level results:
-
-| Experiment | Preliminary result |
+| Experiment | Observed result |
 | --- | --- |
-| Gesture DTW, same-session leave-one-out evaluation | 59/60 correct classifications (98.33%) |
-| Fresh guided object-focused development trial | 15/16 correct classifications (93.75%) |
-| Standalone gaze calibration, five independent validation targets | Mean normalized positional error: 0.0675 |
+| DTW, same-session leave-one-out on demo templates | 59/60 correct (98.33%) |
+| Fresh guided object-focused development test, as reported in project manuscript | 15/16 correct (93.75%) |
+| Standalone gaze calibration, five independent validation targets | Mean normalized positional error 0.0675 (FAIR) |
 
-These are limited development tests, not clinical accuracy estimates or evidence that autonomous switching has been validated. The gaze error is a normalized distance, not an accuracy percentage. Broader participant testing and comparison against manual modality selection remain important next steps.
+The five-target validation was a separate development experiment, not part of the current in-browser nine-point calibration. These are not clinical accuracy rates and do not demonstrate autonomous four-channel switching.
 
-**Paper:** [LifeLink AI — Revised Research Paper (PDF)](LifeLink_AI_Revised_Paper.pdf)
+### HCI participant experiment
+
+The project also contains a within-subjects comparison of **Hand gestures (MediaPipe)** and **Red control card (YOLO + ByteTrack)**: three participants, six trials per technique, 36 trials in total.
+
+| Metric | Hand | Object card | ANOVA p-value |
+| --- | ---: | ---: | ---: |
+| Mean task completion time | 31.34 s | 33.34 s | .771 |
+| Mean errors per trial | 0.33 | 0.56 | .270 |
+| Success rate | 83.33% | 83.33% | 1.000 |
+| Mean subjective rating / 5 | 4.33 | 4.22 | .423 |
+
+None of the differences reached statistical significance. The sample is small, participants were team contacts rather than patients, and some trial-cleaning decisions were made after collection. This is a feasibility experiment, not a claim that the two techniques are equivalent or clinically effective.
+
+See [HCI experiment report](Documents/LifeLink_Experiment_ANOVA_Results.pdf) and [experiment protocol](LifeLink_Experiment_Kit/docs/Protocol.md). The project archive also includes a revised research manuscript; share the manuscript publicly only if its publication rights permit it.
 
 ## Getting started
 
-### Prerequisites
+### Requirements
 
-- Windows with Python 3.12 and a recent Node.js version compatible with the included frontend.
-- Git and npm.
-- A webcam for camera-based controls; Bluetooth hardware is optional.
-- Internet access to install missing dependencies.
+- Windows, Python 3.12, Git and a recent Node.js LTS version compatible with Vite.
+- One RGB webcam for camera input.
+- Bluetooth-capable hardware for the optional phone context workflow.
+- Internet access for the initial dependency installation.
 
-### 1. Clone
+### Clone and launch
 
 ```powershell
 git clone https://github.com/mohamedelsayed31/LifeLink-AI.git
 cd LifeLink-AI
-```
-
-### 2. Launch
-
-Keep `LifeLink_WebApp` and `LifeLink_MediaPipe_Test` side by side, as provided by the repository. Run the included Windows launcher:
-
-```powershell
 cd LifeLink_WebApp
 .\START_LIFELINK.bat
 ```
 
-The portable launcher is designed to create missing Python environments and install missing packages on first startup, including the frontend dependencies. An internet connection is required for initial setup.
+The portable launcher is designed to create the required local virtual environments, install missing libraries, start the TCP server (5050), FastAPI bridge (8000), Vite frontend (8443) and optional AR service. Keep `LifeLink_WebApp` and `LifeLink_MediaPipe_Test` side by side. Open **http://localhost:8443**.
 
-Open **http://localhost:8443** when startup completes. The local request server and WebSocket bridge use ports 5050 and 8000 respectively. If a port is occupied, close the previous instance before restarting.
-
-Stop the services with:
+Stop the managed local services:
 
 ```powershell
 .\STOP_LIFELINK.bat
 ```
 
-<details>
-<summary>Manual dependency setup (optional)</summary>
+Do not copy virtual environments from another computer. The included requirements lists and launcher can recreate them. See [backend requirements](LifeLink_WebApp/backend/requirements.txt), [classic vision requirements](LifeLink_MediaPipe_Test/requirements_classic.txt), and [YOLO requirements](LifeLink_MediaPipe_Test/requirements_yolo.txt).
 
-From the repository root, the exported dependency lists can be used to prepare the corresponding local environments:
+<details>
+<summary>Optional: face enrollment on a clean checkout</summary>
+
+Personal face data and identity mappings should not be included in a public clone. The current mapping functions expect a local `face_id/users.json` file. If that file was excluded, initialize an empty demo mapping before enrollment (without replacing an existing file):
 
 ```powershell
-py -3.12 -m venv LifeLink_WebApp\.venv
-& ".\LifeLink_WebApp\.venv\Scripts\python.exe" -m pip install -r LifeLink_WebApp\backend\requirements.txt
-
-py -3.12 -m venv LifeLink_MediaPipe_Test\.venv
-& ".\LifeLink_MediaPipe_Test\.venv\Scripts\python.exe" -m pip install -r LifeLink_MediaPipe_Test\requirements_classic.txt
-
-py -3.12 -m venv LifeLink_MediaPipe_Test\.venv_yolo
-& ".\LifeLink_MediaPipe_Test\.venv_yolo\Scripts\python.exe" -m pip install -r LifeLink_MediaPipe_Test\requirements_yolo.txt
-
-cd LifeLink_WebApp\web
-npm ci
-cd ..
-.\START_LIFELINK.bat
+# Run from LifeLink_WebApp
+if (-not (Test-Path .\face_id\users.json)) {
+    '{}' | Set-Content -Encoding ASCII .\face_id\users.json
+}
 ```
 
-Additional dependency lists are available in [LifeLink_WebApp/requirements.txt](LifeLink_WebApp/requirements.txt) and [face_id/requirements.txt](LifeLink_WebApp/face_id/requirements.txt). Consult the module-specific instructions before face enrollment or AR setup.
+Once the launcher and OpenCV-contrib environment are ready, use **Patient management → Register patient → Face recognition (optional)** to capture, register and link a fictional demo profile. See [Face ID setup](LifeLink_WebApp/FACE_ID_INTEGRATION.md) for the standalone enrollment/training flow.
 
 </details>
 
-**Setup note:** these instructions follow the portable launcher and documented project layout. Startup and hardware integration have not been independently verified from a fresh clone of the final repository.
+<details>
+<summary>Optional: eye-gaze CSV and offline heatmap</summary>
 
-### Optional modules
+Start eye tracking and complete the on-screen calibration. Choose **Save results** from the Eye tracking menu to download a CSV. Save a screenshot of the corresponding viewport and generate an offline heatmap with the vision environment (OpenCV, NumPy and Matplotlib):
 
-- **Face ID:** follow [FACE_ID_INTEGRATION.md](LifeLink_WebApp/FACE_ID_INTEGRATION.md). Enroll consenting demo participants and train local face data as needed.
-- **AR:** follow [START_HERE_AR.md](LifeLink_WebApp/START_HERE_AR.md) and [START_AUTOMATIC_AR.md](LifeLink_WebApp/START_AUTOMATIC_AR.md). The separate mobile AR package, local API configuration and phone setup are required for the full AR demonstration.
-- **Experiment kit:** follow [Protocol.md](LifeLink_Experiment_Kit/docs/Protocol.md) to prepare a supervised comparison session.
+```powershell
+# Run from LifeLink_WebApp\vision; replace filenames with your own demo export
+& "..\..\LifeLink_MediaPipe_Test\.venv_yolo\Scripts\python.exe" .\gaze_heatmap.py --csv gaze-session.csv --image screenshot.png --viewport 1600x900 --out heatmap.png
+```
 
-## Repository structure
+</details>
+
+The optional mobile AR package requires its authorized companion archive, room signage and local hotspot/API configuration. See [AR setup](LifeLink_WebApp/START_HERE_AR.md) and [automatic AR startup](LifeLink_WebApp/START_AUTOMATIC_AR.md).
+
+### Verification of the supplied final source
+
+- TypeScript typecheck and Vite production build: **passed**.
+- Facial-analysis synthetic landmark tests: **10/10 passed**.
+- Six core TCP request tests: **6/6 passed**, including emergency confirmation and room isolation.
+- $1/DTW component test: **passed**; the 60-recording DTW result above was reproduced.
+- The legacy complex-gesture test uses old single-arm wave fixtures that are incompatible with the newer bilateral cross-arm interface (10 errors in 11 tests). The current shortcut requires an updated test suite and live verification.
+- Full bridge tests cannot run unmodified in the Linux review environment because the current Bluetooth module imports Windows-specific DLLs. The Windows launcher, camera, Bluetooth, face enrollment and physical AR hardware were not retested here.
+
+## Repository map
 
 ```text
 LifeLink-AI/
 ├── LifeLink_WebApp/
-│   ├── backend/            # Request service, bridge and APIs
-│   ├── vision/             # Gesture recognition and camera runtime
-│   ├── face_id/            # Face enrollment, training and identification
-│   ├── web/                # React interface
-│   └── START_LIFELINK.bat  # Windows launcher
-├── LifeLink_MediaPipe_Test/ # Computer-vision experiments and models
-├── LifeLink_Experiment_Kit/ # HCI experiment scripts and protocol
-├── Documents/              # HCI analysis and supporting reports
-├── assets/lifelink/        # Project showcase and demo screenshots
-├── LifeLink_AI_Revised_Paper.pdf
+│   ├── backend/             # Request service, bridge, profiles, face and AR APIs
+│   ├── vision/              # Multimodal recognition, face analysis and heatmaps
+│   ├── face_id/             # Local enrollment, training and identification
+│   ├── web/src/face/        # Face stream and gaze calibration model
+│   ├── web/src/             # Patient and nurse React interfaces
+│   └── START_LIFELINK.bat   # Windows startup
+├── LifeLink_MediaPipe_Test/  # Vision experiments and supporting models
+├── LifeLink_Experiment_Kit/  # Experiment protocol and analysis scripts
+├── Documents/               # HCI analysis and aggregate results
+├── assets/lifelink/         # Portfolio showcase and demo screenshots
 └── README.md
 ```
 
-## Documentation and evaluation
+## Documentation
 
-- [Research paper](LifeLink_AI_Revised_Paper.pdf)
 - [PACT analysis](Documents/PACT_LifeLink.pdf)
 - [Interaction scenario](Documents/LifeLink_Scenario.pdf)
 - [Context awareness](Documents/LifeLink_Context_Awareness.pdf)
 - [Heuristic evaluation](Documents/Heuristic_Evaluation/HE_Analysis_LifeLink.pdf)
-- [Experiment analysis](Documents/LifeLink_Experiment_ANOVA_Results.pdf)
+- [HCI experiment report](Documents/LifeLink_Experiment_ANOVA_Results.pdf)
 - [Experiment protocol](LifeLink_Experiment_Kit/docs/Protocol.md)
 
-## Project team
+## Team
 
-Developed as a collaborative HCI research project at **October University for Modern Sciences and Arts (MSA University)**.
+Developed as a collaborative HCI project at **October University for Modern Sciences and Arts (MSA University)**.
 
 **Mohamed Elsayed · Hafez Abdelghaffar · Mazen Waleed · Saifaldin Kamel · Malak Hussien · Basant Shawki**
 
-See the [research paper](LifeLink_AI_Revised_Paper.pdf) for full authorship.
+See the project research manuscript for full authorship.
 
 ## Privacy and limitations
 
-LifeLink is an academic, supervised demonstration prototype, not a clinically validated medical device or replacement for normal patient monitoring. Do not use it with real medical records or rely on its emergency features for real-world care.
-
-Keep local databases, credentials, enrolled faces, personal gesture profiles, phone registration details and private experiment recordings out of public repositories. Generate your own fictional demo data and obtain consent before collecting biometric data. The optional private AR mobile archive is distributed separately, where authorized.
+This is an academic, supervised prototype, not a clinically validated medical device or emergency-call replacement. Use fictional demo profiles and obtain consent before any recording. Do not publish face crops, trained identity models, personal calibration files, phone identifiers, credentials, local databases or private participant records. Do not use camera-derived expression labels as medical findings.
 
 ---
 
