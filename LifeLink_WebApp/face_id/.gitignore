@@ -1,0 +1,5 @@
+__pycache__/
+output/
+# faces/ and model/ hold real face data: never commit or share them without the person's permission
+faces/
+model/

@@ -1,0 +1,217 @@
+/* LifeLink profile appearance. Presentation only: no input or request logic. */
+.profile-shell,
+[data-profile-theme="patient-male"] {
+  --profile-accent: #285b91;
+  --profile-dark: #234d7c;
+  --profile-soft: #eaf1fa;
+  --profile-line: #b8cce4;
+  --profile-page: #f5f8fc;
+  --profile-card: #fcfdff;
+  --profile-ink: #203b55;
+  --profile-radius: 18px;
+  --profile-icon-radius: 17px;
+  --profile-stroke: 1.9;
+  --profile-shadow: 0 5px 19px #203b550b;
+}
+[data-profile-theme="patient-female"] {
+  --profile-accent: #a6537b;
+  --profile-dark: #84365f;
+  --profile-soft: #f9eaf1;
+  --profile-line: #e5bed1;
+  --profile-page: #fcf7fa;
+  --profile-card: #fffcfe;
+  --profile-ink: #493348;
+  --profile-radius: 30px;
+  --profile-icon-radius: 50%;
+  --profile-stroke: 1.65;
+  --profile-shadow: 0 5px 20px #84365f0a;
+}
+[data-profile-theme="nurse-male"] {
+  --profile-accent: #28736d;
+  --profile-dark: #205d59;
+  --profile-soft: #e7f3f1;
+  --profile-line: #a9d2cc;
+  --profile-page: #f4f9f8;
+  --profile-card: #fcfefd;
+  --profile-ink: #23443f;
+  --profile-radius: 18px;
+  --profile-icon-radius: 16px;
+  --profile-stroke: 1.9;
+  --profile-shadow: 0 5px 19px #205d590b;
+}
+[data-profile-theme="nurse-female"] {
+  --profile-accent: #7962a7;
+  --profile-dark: #5d458b;
+  --profile-soft: #f0ebfa;
+  --profile-line: #d5c7ec;
+  --profile-page: #faf8fd;
+  --profile-card: #fefdff;
+  --profile-ink: #413651;
+  --profile-radius: 28px;
+  --profile-icon-radius: 50%;
+  --profile-stroke: 1.65;
+  --profile-shadow: 0 5px 20px #5d458b0a;
+}
+/* Legacy tokens: keep old components working without orange accents. */
+.profile-shell, .profile-shell [data-profile-theme] {
+  --orange: var(--profile-accent);
+  --orange-dark: var(--profile-dark);
+  --orange-light: var(--profile-soft);
+  --surface-tint: var(--profile-page);
+  --ink: var(--profile-ink);
+  --shadow: var(--profile-shadow);
+  --shadow-hover: 0 7px 22px #172c4110;
+}
+.profile-shell { min-height:100dvh; background:var(--profile-page); }
+.profile-shell .ll-app { background:radial-gradient(ellipse 80% 40% at 50% 0%,var(--profile-soft),transparent 85%),var(--profile-page); color:var(--profile-ink); }
+.profile-shell .ll-brand, .profile-shell .ll-page-heading h1 { color:var(--profile-ink); }
+.profile-shell .ll-brand b, .profile-shell .accent { color:var(--profile-dark); }
+.profile-shell .ll-page-heading p { color:#596776; }
+.profile-shell .ll-mark,
+.profile-shell .button.button-primary,
+.profile-shell .gesture-bar button.gesture-confirm { background:var(--profile-dark); border-color:var(--profile-dark); color:#fff; box-shadow:var(--profile-shadow); }
+.profile-shell .button.button-primary:hover,
+.profile-shell .gesture-bar button.gesture-confirm:hover { background:var(--profile-dark); box-shadow:0 0 0 3px var(--profile-line); }
+.profile-shell .ll-mark { border-radius:var(--profile-icon-radius); }
+.profile-shell :is(.ll-chip,.lang-select,.profile-identity,.ll-control-chip) { background:var(--profile-soft); color:var(--profile-dark); border-color:var(--profile-line); }
+.profile-shell :is(.ll-chip,.ll-control-chip) svg { color:var(--profile-dark); }
+.profile-shell .connection:not(.online), .profile-shell .ward-map-live:not(.is-online) { color:#526273; background:#eef1f5; border-color:#d5dce4; }
+.profile-shell .connection:not(.online) .connection-dot, .profile-shell .ward-map-live:not(.is-online) .ward-map-live-dot { background:#68798a; }
+/* Each normal need, including nth-child legacy variants, uses one accent. */
+.profile-shell .need-card { border-radius:var(--profile-radius); background:var(--profile-card); border-color:var(--profile-line); color:var(--profile-ink); box-shadow:var(--profile-shadow); }
+.profile-shell .need-card:hover { border-color:var(--profile-accent); background:var(--profile-soft); box-shadow:var(--profile-shadow); }
+.profile-shell .need-card .need-icon,
+.profile-shell .need-card:nth-child(4n+2) .need-icon,
+.profile-shell .need-card:nth-child(4n+3) .need-icon,
+.profile-shell .need-card.is-selected .need-icon { background:var(--profile-soft); color:var(--profile-dark); border:1px solid var(--profile-line); border-radius:var(--profile-icon-radius); }
+.profile-shell .need-card.is-selected { background:var(--profile-soft); border-color:var(--profile-dark); box-shadow:0 0 0 2px var(--profile-line),var(--profile-shadow); }
+.profile-shell .need-card.is-selected .need-icon { background:var(--profile-dark); border-color:var(--profile-dark); color:white; }
+.profile-shell .need-icon svg, .profile-shell .care-item-icon svg, .profile-shell .detail-icon svg, .profile-shell .focus-icon svg, .profile-shell .setup-choice-icon svg { stroke-width:var(--profile-stroke); }
+/* Soft rounded feminine cards; restrained geometry in masculine profiles. */
+.profile-shell[data-profile-theme$="-female"] .need-card .need-icon { box-shadow:inset 0 0 0 4px #ffffff60; }
+.profile-shell[data-profile-theme$="-female"] .need-card.is-selected .need-icon { box-shadow:none; }
+.profile-shell[data-profile-theme$="-female"] .gesture-bar { border-radius:30px; }
+.profile-shell[data-profile-theme$="-female"] .gesture-bar button, .profile-shell[data-profile-theme$="-female"] .button { border-radius:999px; }
+/* Clear focus for keyboard and gesture selection, without relying on color alone. */
+.profile-shell :is(button,select,a):focus-visible { outline:3px solid var(--profile-dark); outline-offset:3px; }
+.profile-shell .gesture-bar { border-radius:var(--profile-radius); border-color:var(--profile-line); box-shadow:var(--profile-shadow); background:var(--profile-card); }
+.profile-shell .gesture-bar button:not(.gesture-confirm) { color:var(--profile-ink); }
+.profile-shell .gesture-bar button:not(.gesture-confirm) svg { color:var(--profile-dark); }
+.profile-shell .gesture-bar button:not(.gesture-confirm):hover { background:var(--profile-soft); }
+.profile-shell .button.button-outline { border-color:var(--profile-accent); color:var(--profile-dark); background:var(--profile-card); }
+.profile-shell .button.button-outline:hover, .profile-shell .button.button-quiet:hover { background:var(--profile-soft); }
+.profile-shell :is(.ll-focus-card,.care-list-panel,.care-detail-panel,.ward-map,.setup-center-card,.modal) { border-color:var(--profile-line); border-radius:var(--profile-radius); background:var(--profile-card); box-shadow:var(--profile-shadow); }
+.profile-shell :is(.focus-icon:not(.sent-icon),.detail-icon,.modal-icon,.setup-main-icon,.ward-map-heading-icon,.care-item-icon) { background:var(--profile-soft); color:var(--profile-dark); border-radius:var(--profile-icon-radius); }
+.profile-shell .setup-center-card:not(.is-ready) .setup-state { background:var(--profile-soft); color:var(--profile-dark); }
+.profile-shell .setup-spinner { border-color:var(--profile-line); border-top-color:var(--profile-dark); }
+.profile-shell .setup-instruction svg, .profile-shell .care-empty svg, .profile-shell .detail-fields>div>span svg, .profile-shell .care-item-side>svg { color:var(--profile-dark); }
+.profile-shell .setup-side { background:var(--profile-soft); color:var(--profile-dark); border-color:var(--profile-line); }
+/* Nurse cards, detail panel and ward map. */
+.profile-shell .care-count { border-radius:var(--profile-radius); border-color:var(--profile-line); background:var(--profile-card); box-shadow:var(--profile-shadow); }
+.profile-shell .care-count:not(.care-urgent):not(.care-resolved) :is(svg,strong) { color:var(--profile-dark); }
+.profile-shell .care-tabs { background:var(--profile-soft); }
+.profile-shell .care-tabs button.is-active { color:var(--profile-dark); background:white; }
+.profile-shell .care-item { border-radius:var(--profile-radius); border-color:var(--profile-line); background:var(--profile-card); color:var(--profile-ink); box-shadow:var(--profile-shadow); }
+.profile-shell .care-item:hover { border-color:var(--profile-accent); background:var(--profile-soft); }
+.profile-shell .care-item.is-selected { border-color:var(--profile-dark); background:var(--profile-soft); box-shadow:0 0 0 1px var(--profile-line); }
+.profile-shell .care-item.is-selected::before { background:var(--profile-dark); }
+.profile-shell .care-item.is-selected .care-item-icon { background:var(--profile-dark); color:white; }
+.profile-shell .care-detail-panel .detail-feature { background:linear-gradient(115deg,var(--profile-soft),transparent 80%); }
+.profile-shell .care-list { scrollbar-color:var(--profile-line) transparent; }
+.profile-shell .room-label { background:var(--profile-soft); color:var(--profile-dark); }
+.profile-shell .ward-room:not(.ward-room--urgent):not(.ward-room--acknowledged):not(.ward-room--offline) { border-color:var(--profile-line); background:var(--profile-card); }
+.profile-shell .ward-room.ward-room--active:not(.ward-room--urgent) { background:var(--profile-soft); border-color:var(--profile-accent); }
+.profile-shell .ward-room--active .ward-room-icon, .profile-shell .ward-room--active small { color:var(--profile-dark); }
+.profile-shell .ward-room:not(.ward-room--urgent):not(.ward-room--acknowledged):hover { border-color:var(--profile-accent); }
+.profile-shell .ward-room.is-focused { outline-color:var(--profile-dark); box-shadow:0 0 0 2px var(--profile-line); }
+.profile-shell .ward-room-count, .profile-shell .ward-legend-dot.is-active { background:var(--profile-dark); }
+.profile-shell .ward-map-room-detail, .profile-shell .ward-map-request { background:var(--profile-soft); border-color:var(--profile-line); color:var(--profile-dark); }
+.profile-shell .ward-map-request:hover { background:var(--profile-card); border-color:var(--profile-dark); }
+.profile-shell .ward-map-request small { color:var(--profile-dark); }
+.profile-shell .ll-voice-toggle, .profile-shell .emg-sound-toggle:not(.is-enabled) { background:var(--profile-soft); border-color:var(--profile-line); color:var(--profile-dark); }
+.profile-shell .ll-voice-toggle.is-on, .profile-shell .ll-voice-toggle:hover:not(:disabled), .profile-shell .emg-sound-toggle:not(.is-enabled):hover { background:var(--profile-dark); border-color:var(--profile-dark); color:white; }
+.profile-shell .vision-panel { background:var(--profile-page); border-color:var(--profile-line); color:var(--profile-ink); }
+.profile-shell .vision-state, .profile-shell .vision-panel-actions button { color:var(--profile-dark); }
+.profile-shell .vision-panel-actions button { border-color:var(--profile-line); }
+/* Four welcome profile choices also inherit their individual appearance. */
+.profile-shell .profile-choices { max-width:980px; }
+.profile-shell .profile-choices .profile-choice { min-height:185px; padding:17px; border-color:var(--profile-line); border-radius:var(--profile-radius); background:var(--profile-card); color:var(--profile-ink); box-shadow:var(--profile-shadow); }
+.profile-shell .profile-choices .profile-choice .setup-choice-icon { width:76px; height:76px; background:var(--profile-soft); color:var(--profile-dark); border:1px solid var(--profile-line); border-radius:var(--profile-icon-radius); }
+.profile-shell .profile-choices .profile-choice.is-selected { border-color:var(--profile-dark); background:var(--profile-soft); box-shadow:0 0 0 2px var(--profile-line); }
+.profile-shell .profile-choices .profile-choice:hover { border-color:var(--profile-accent); background:var(--profile-soft); }
+.profile-shell .profile-choice h2 { font-size:clamp(21px,2.3vw,29px); }
+/* Clinical states stay distinct across every profile: red urgent, green success.
+   Red is intentionally not replaced with the profile color. No orange warning. */
+.profile-shell .need-card.need-emergency { border-color:#e7b9bf; background:#fff8f8; }
+.profile-shell .need-card.need-emergency .need-icon { background:#fbe9eb; color:#a52c3c; border-color:#e7b9bf; }
+.profile-shell .need-card.need-emergency:hover { border-color:#b13949; }
+.profile-shell .need-card.need-emergency.is-selected { background:#fbe9eb; border-color:#a52c3c; box-shadow:0 0 0 2px #e7b9bf; }
+.profile-shell .need-card.need-emergency.is-selected .need-icon { background:#a52c3c; color:white; border-color:#a52c3c; box-shadow:none; }
+.profile-shell .care-count.care-urgent, .profile-shell .urgent-banner { background:#fff0f1; border-color:#edbdc2; color:#9d303b; }
+.profile-shell .care-count.care-urgent :is(svg,strong) { color:#a52c3c; }
+.profile-shell .care-item.is-urgent { border-color:#e7b9bf; }
+.profile-shell .care-item.is-urgent .care-item-icon { background:#fbe9eb; color:#a52c3c; }
+.profile-shell .care-item.is-urgent.is-selected { border-color:#a52c3c; background:#fff0f1; box-shadow:0 0 0 1px #e7b9bf; }
+.profile-shell .care-item.is-urgent.is-selected::before { background:#a52c3c; }
+.profile-shell .care-item.is-urgent.is-selected .care-item-icon { background:#a52c3c; color:#fff; }
+.profile-shell .pill.high { background:#f2eef9; border-color:#d9cdea; color:#60487e; }
+.profile-shell .pill.urgent { background:#fbe9eb; border-color:#e7b9bf; color:#9d303b; }
+.profile-shell .ward-room--urgent .ward-room-count { background:#a52c3c; }
+.profile-shell .ward-room--acknowledged .ward-room-count { background:#168564; }
+.profile-shell .ward-legend-dot.is-urgent { background:#a52c3c; }
+.profile-shell .emg-alert { background:#fff5f6; border-color:#e7b9bf; border-left-color:#a52c3c; }
+.profile-shell .emg-escalation { background:#fbe9eb; border-color:#e7b9bf; color:#862a36; }
+.profile-shell .emg-view { background:#a52c3c; border-color:#a52c3c; }
+.profile-shell .warn-text { color:#a52c3c; }
+.profile-shell .setup-center-card.is-ready .setup-main-icon { background:#e7faef; color:#12825f; }
+@media(max-width:660px) {
+  .profile-shell .need-card, .profile-shell .care-item { border-radius:min(var(--profile-radius),22px); }
+  .profile-shell .profile-choices .profile-choice { min-height:140px; }
+}
+
+/* Profile-specific visual identity. No change to card order, text, events or layout flow. */
+.profile-shell, .profile-shell [data-profile-theme$="-male"] {
+  --ll-standard-drawing: inline;
+  --ll-soft-drawing: none;
+  --profile-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M24 3 43 14v20L24 45 5 34V14Z M24 12l11 6v12l-11 6-11-6V18Z'/%3E%3C/svg%3E");
+}
+.profile-shell[data-profile-theme$="-female"], .profile-shell [data-profile-theme$="-female"] {
+  --ll-standard-drawing: none;
+  --ll-soft-drawing: inline;
+  --profile-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 16C11 3 3 19 15 24 3 29 11 45 24 32 37 45 45 29 33 24 45 19 37 3 24 16Z'/%3E%3Ccircle cx='24' cy='24' r='4'/%3E%3C/svg%3E");
+}
+.profile-shell[data-profile-theme="nurse-female"], .profile-shell [data-profile-theme="nurse-female"] {
+  --profile-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 40 7 24C-3 12 13 1 24 14 35 1 51 12 41 24Z M15 23h6l3-6 4 12 3-6h6'/%3E%3C/svg%3E");
+}
+.profile-shell[data-profile-theme="nurse-male"], .profile-shell [data-profile-theme="nurse-male"] {
+  --profile-motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M24 4 42 12v13c0 10-10 16-18 20C16 41 6 35 6 25V12Z M24 15v18m-9-9h18'/%3E%3C/svg%3E");
+}
+.profile-shell[data-profile-theme] .ll-page-heading,
+.profile-shell .profile-choice { position:relative; isolation:isolate; }
+.profile-shell[data-profile-theme] .ll-page-heading::before,
+.profile-shell[data-profile-theme] .ll-page-heading::after,
+.profile-shell .profile-choice::after {
+  content:""; position:absolute; pointer-events:none; z-index:-1;
+  background:var(--profile-accent); opacity:.15;
+  -webkit-mask:var(--profile-motif) center / contain no-repeat;
+  mask:var(--profile-motif) center / contain no-repeat;
+}
+.profile-shell[data-profile-theme] .ll-page-heading::before { width:76px;height:76px;left:3%;top:8px;transform:rotate(-12deg); }
+.profile-shell[data-profile-theme] .ll-page-heading::after { width:48px;height:48px;right:5%;bottom:0;transform:rotate(12deg); }
+.profile-shell .profile-choice::after { width:48px;height:48px;right:15px;top:15px; }
+.profile-shell[data-profile-theme$="-female"] .need-card,
+.profile-shell[data-profile-theme$="-female"] .care-count { border-radius:30px; }
+.profile-shell[data-profile-theme$="-female"] .need-icon { background:radial-gradient(circle at 34% 25%,var(--profile-card),var(--profile-soft) 68%); }
+.profile-shell[data-profile-theme$="-female"] .need-card.is-selected .need-icon { background:var(--profile-dark); }
+.profile-shell[data-profile-theme$="-female"] .need-card:not(.need-emergency) .need-icon svg { stroke-width:1.75; }
+.profile-shell[data-profile-theme$="-male"] :is(.need-icon,.care-item-icon,.detail-icon,.focus-icon) { border-radius:14px; }
+.profile-shell[data-profile-theme$="-male"] :is(.need-icon,.care-item-icon,.detail-icon) svg { stroke-width:2; }
+.profile-shell .need-card.need-emergency .need-icon { background:#fbe9eb; color:#a52c3c; }
+.profile-shell .need-card.need-emergency.is-selected .need-icon { background:#a52c3c; color:white; }
+.profile-shell .need-card.need-emergency .need-icon svg { stroke-width:2; }
+.profile-shell .profile-identity::before { content:""; display:inline-block; width:18px;height:18px;flex:none; background:currentColor; -webkit-mask:var(--profile-motif) center / contain no-repeat;mask:var(--profile-motif) center / contain no-repeat; }
+@media(max-width:720px) {
+  .profile-shell[data-profile-theme] .ll-page-heading::before,
+  .profile-shell[data-profile-theme] .ll-page-heading::after { display:none; }
+  .profile-shell[data-profile-theme$="-female"] .need-card { border-radius:22px; }
+}

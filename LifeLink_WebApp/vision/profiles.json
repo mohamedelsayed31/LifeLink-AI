@@ -1,0 +1,7 @@
+{
+  "welcome": "profiles/demo_multimodal.json",
+  "patients": {
+    "204": "profiles/demo_multimodal.json"
+  },
+  "nurse": "profiles/demo_multimodal.json"
+}

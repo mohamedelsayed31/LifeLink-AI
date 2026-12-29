@@ -1,0 +1,12 @@
+# LifeLink ByteTrack settings (copy of Ultralytics cfg/trackers/bytetrack.yaml, tuned for ONE handheld object).
+# Used with: model.track(frame, tracker=<this file>, conf=0.1, persist=True)
+# conf=0.1 passes weak boxes to ByteTrack so its 2nd stage can keep the track alive
+# while the hand covers part of the object (the main idea of ByteTrack).
+
+tracker_type: bytetrack
+track_high_thresh: 0.35 # same as the engine's YOLO confidence (0.35)
+track_low_thresh: 0.1 # weak boxes (0.1-0.35) only continue an existing track
+new_track_thresh: 0.45 # a NEW ID needs a confident box -> fewer extra IDs
+track_buffer: 60 # keep a lost track ~2-3 s (at 20-30 FPS) before giving up its ID
+match_thresh: 0.8
+fuse_score: True
